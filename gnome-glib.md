@@ -1,0 +1,258 @@
+When using the scheme (gnome gtk) bindings of guile-gnome with guile,
+in order to provide await semantics on gtk+ callbacks it will normally
+be necessary to use the 'await' and 'resume' procedures provided by
+the a-sync procedure in the [[(a-sync coroutines)|coroutines]]
+module directly (calling 'resume' in the gtk+ callback when ready, and
+waiting on that callback using 'await').  However when launching
+timeouts, file watches or idle events on the glib main loop,
+convenience procedures are possible similar to those provided for the
+event loop in the [[(a-sync event-loop)|event loop]] module.  These
+are set out below.
+
+Note that the g-idle-add procedure in guile-gnome is suspect - there
+appears to be a garbage collection issue, and if you call the
+procedure often enough in a single or multi-threaded program it will
+eventually segfault.  g-io-add-watch is also broken in guile-gnome, so
+this library uses its own glib-add-watch procedure which is exported
+publicly in case it is useful to users.
+
+All the other scheme files provided by this library are by default
+compiled by this library to bytecode.  That is not the case with this
+module, so as not to create a hard dependency on guile-gnome.
+
+Including this module will automatically enable suspendable ports in
+order to support the await-glib-read-suspendable,
+await-glib-write-suspendable and await-glib-getline procedures.  To
+disable suspendable ports again, uninstall-suspendable-ports! can be
+called, but this means that those procedures can no longer be used
+while suspendable ports are disabled.  In addition, any port using
+those procedures must be made non-blocking using the fcntl as follows:
+
+```scheme
+(fcntl [port] F_SETFL (logior O_NONBLOCK
+                      (fcntl [port] F_GETFL)))
+```
+
+The **(a-sync gnome-glib)** module provides the following procedures:
+
+***
+`(await-glib-task-in-thread await resume thunk [handler])`
+
+This is a convenience procedure which will run 'thunk' in its own
+thread, and then post an event to the default glib main loop when
+'thunk' has finished.  This procedure calls 'await' and will return
+the thunk's return value.  It is intended to be called in a waitable
+procedure invoked by a-sync.  If the optional 'handler' argument is
+provided, then it will be run in the event loop thread if 'thunk'
+throws and its return value will be the return value of this
+procedure; otherwise the program will terminate if an unhandled
+exception propagates out of 'thunk'.  'handler' should take the same
+arguments as a guile catch handler (this is implemented using catch).
+
+This procedure must (like the a-sync procedure) be called in the same
+thread as that in which the default glib main loop runs, where the
+result of calling 'thunk' will be received.  As mentioned above, the
+thunk itself will run in its own thread.
+
+Exceptions may propagate out of this procedure if they arise while
+setting up (that is, before the worker thread starts), which shouldn't
+happen unless memory is exhausted or pthread has run out of resources.
+Exceptions arising during execution of the task, if not caught by a
+handler procedure, will terminate the program.  Exceptions thrown by
+the handler procedure will propagate out of g-main-loop-run.
+
+This procedure uses g-idle-add: see the introductory remarks about
+that.
+
+Here is an example of the use of await-glib-task-in-thread:
+
+```scheme
+(define main-loop (g-main-loop-new #f #f))
+(a-sync (lambda (await resume)
+          (simple-format #t "1 + 1 is ~A\n"
+                         (await-glib-task-in-thread await resume
+                                                    (lambda ()
+                                                      (+ 1 1))))
+          (g-main-loop-quit main-loop)))
+(g-main-loop-run main-loop)
+```
+
+***
+`(await-glib-task await resume thunk)`
+
+This is a convenience procedure for use with glib, which will run
+'thunk' in the default glib main loop.  This procedure calls 'await'
+and will return the thunk's return value.  It is intended to be called
+in a waitable procedure invoked by a-sync.  It is the single-threaded
+corollary of await-glib-task-in-thread.  This means that (unlike with
+await-glib-task-in-thread) while 'thunk' is running other events in
+the main loop will not make progress, so blocking calls should not be
+made in 'thunk'.
+
+This procedure must (like the a-sync procedure) be called in the same
+thread as that in which the default glib main loop runs.
+
+Exceptions may propagate out of this procedure if they arise while
+setting up (that is, before the task starts), which shouldn't happen
+unless memory is exhausted.  Exceptions arising during execution of
+the task, if not caught locally, will propagate out of
+g-main-loop-run.
+
+This procedure uses g-idle-add: see the introductory remarks about
+that.
+
+Here is an example of the use of await-glib-task:
+
+```scheme
+(define main-loop (g-main-loop-new #f #f))
+(a-sync (lambda (await resume)
+          (simple-format #t "1 + 1 is ~A\n"
+                         (await-glib-task await resume
+                                          (lambda ()
+                                            (+ 1 1))))
+          (g-main-loop-quit main-loop)))
+(g-main-loop-run main-loop)
+```
+
+***
+`(await-glib-timeout await resume msecs thunk)`
+
+This is a convenience procedure for use with a glib main loop, which
+will run 'thunk' in the default glib main loop when the timeout
+expires.  This procedure calls 'await' and will return the thunk's
+return value.  It is intended to be called in a waitable procedure
+invoked by a-sync.  The timeout is single shot only - as soon as
+'thunk' has run once and completed, the timeout will be removed from
+the event loop.
+
+This procedure must (like the a-sync procedure) be called in the same
+thread as that in which the default glib main loop runs.
+
+Exceptions may propagate out of this procedure if they arise while
+setting up (that is, before the first call to 'await' is made), which
+shouldn't happen unless memory is exhausted.  Exceptions thrown by
+'thunk', if not caught locally, will propagate out of g-main-loop-run.
+
+Here is an example of the use of await-glib-timeout:
+
+```scheme
+(define main-loop (g-main-loop-new #f #f))
+(a-sync (lambda (await resume)
+          (simple-format #t
+                         "Timeout ~A\n"
+                         (await-glib-timeout await resume
+                                             100
+                                             (lambda ()
+                                               "expired")))
+          (g-main-loop-quit main-loop)))
+(g-main-loop-run main-loop)
+```
+
+***
+`(glib-add-watch ioc cond func [context])`
+
+This procedure replaces guile-gnome's g-io-add-watch procedure, which
+won't compile.  It attaches a watch on a g-io-channel object to the
+main context provided, or if none is provided, to the default glib
+main context (the main program loop).  It returns a glib ID which can
+be passed subsequently to the g-source-remove procedure.  It should be
+possible to call this procedure in any thread.
+
+File watches in guile-gnome are implemented using a GIOChannel object,
+and unfortunately GIOChannel support in guile-gnome is decaying.  The
+only procedure that guile-gnome provides to read from a GIOChannel
+object is g-io-channel-read-line, which does not work.  One is
+therefore usually left with having to read from a guile port (whose
+underlying file descriptor is 'fd') using guile's port input
+procedures, but this has its own difficulties, which means that one of
+the following approaches should be adopted (i) the port has to be
+unbuffered (say by using the open-file or fdopen procedure with the
+'0' mode option or the R6RS open-file-input-port procedure with a
+buffer-mode of none, or by calling setvbuf), or (ii) 'proc' must deal
+with everything in the port's buffer by calling drain-input, or by
+looping on char-ready? before returning, or (iii) the port's ordinary
+input procedures should be used with suspendable ports using the
+await-read-suspendable! procedure in the (a-sync await-ports) module,
+such as with await-glib-getline.  This is because otherwise, if the
+port is buffered, once the port is read from there may be further
+characters in the buffer to be dealt with even though the GIOChannel
+watch does not trigger because there is nothing new to make the file
+descriptor ready for reading.
+
+***
+`(await-glib-read-suspendable await resume port proc)`
+
+'proc' is a procedure taking a single argument, to which the port will
+be passed when func is invoked.  'port' must be a suspendable
+non-blocking port.  'proc' will be executed whenever there is
+something available to read, and this procedure will return when
+'proc' returns, as if by a blocking read.  The glib event loop will
+not be blocked by this procedure even if only individual characters or
+bytes comprising part characters are available at any one time.  It is
+intended to be called in a waitable procedure invoked by a-sync.
+
+This procedure must (like the a-sync procedure) be called in the same
+thread as that in which the event loop runs.
+
+Exceptions (say, because of port or conversion errors) will propagate
+out of this procedure in the first instance, and if not caught locally
+will then propagate out of g-main-loop-run.
+
+As an example of how to use await-read-suspendable!, here is the
+implementation of await-getline!:
+
+```scheme
+(define (await-glib-getline await resume port)
+  (await-read-suspendable! await resume port
+                           (lambda (p)
+                             (read-line p))))
+```
+
+***
+`(await-glib-getline await resume port)`
+
+This procedure is provided mainly to retain compatibility with the
+guile-a-sync library for guile-2.0, because it is trivial to implement
+with await-glib-read-suspendable (and is implemented by
+await-glib-read-suspendable).
+
+It is intended to be called in a waitable procedure invoked by a-sync,
+and reads a line of text from a non-blocking suspendable port and
+returns it (without the terminating '\n' character).  See the
+documentation on the await-glib-read-suspendable procedure for further
+particulars about this procedure.
+
+Here is an example of the use of await-glib-getline:
+
+```scheme
+(define main-loop (g-main-loop-new #f #f))
+(a-sync (lambda (await resume)
+          (display "Enter a line of text at the keyboard\n")
+          (let ((port (open "/dev/tty" O_RDONLY)))
+            (fcntl port F_SETFL (logior O_NONBLOCK
+                                (fcntl port F_GETFL)))
+            (simple-format #t
+                         "The line was: ~A\n"
+                         (await-glib-getline await resume
+                                             port)))
+          (g-main-loop-quit main-loop)))
+(g-main-loop-run main-loop)
+```
+***
+`(await-glib-write-suspendable await resume port proc)`
+
+'proc' is a procedure taking a single argument, to which the port will
+be passed when func is invoked.  'port' must be a suspendable
+non-blocking port.  'proc' will be executed whenever the port is
+available to write to, and this procedure will return when 'proc'
+returns, as if by a blocking write.  The glib event loop will not be
+blocked by this procedure even if only individual characters or bytes
+comprising part characters can be written at any one time.  It is
+intended to be called in a waitable procedure invoked by a-sync.
+
+This procedure must (like the a-sync procedure) be called in the same
+thread as that in which the event loop runs.
+
+Exceptions (say, because of port or conversion errors) will propagate
+out of this procedure in the first instance, and if not caught locally
+will then propagate out of g-main-loop-run.
