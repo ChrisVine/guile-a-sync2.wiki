@@ -1,4 +1,4 @@
-# guile-a-sync
+# guile-a-sync2
 
 This is the guile-a-sync2 library.  It provides both an asynchronous
 event loop for guile-2.2, and coroutines to enable an event loop
