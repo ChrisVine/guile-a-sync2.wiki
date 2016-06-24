@@ -1,1 +1,16 @@
-Welcome to the guile-a-sync2 wiki!
+# guile-a-sync
+
+This is the guile-a-sync2 library.  It provides both an asynchronous
+event loop for guile-2.2, and coroutines to enable an event loop
+(including other event loops such as the glib event loop) to be used
+with 'await' semantics to deal with inversion of control - otherwise
+known as "callback hell".  It also makes provision for guile-2.2's
+suspendable ports.
+
+The guile-a-sync library is provided in five modules:
+* [[(a-sync coroutines)|coroutines]] - provides coroutines for await semantics on asynchronous events
+* [[(a-sync event-loop)|event loop]] - provides an event loop for asynchronous events
+* [[(a-sync await-ports)|await ports]] - provides procedures for suspendable ports
+* [[(a-sync monotonic-time)|monotonic time]] - enables monotonic time to be used for timeouts
+* [[(a-sync gnome-glib)|gnome glib]] - provides some convenience await procedures for the glib main loop
+* [[(a-sync compose)|compose]] - provides the compose-a-sync macro interface for the a-sync coroutines
