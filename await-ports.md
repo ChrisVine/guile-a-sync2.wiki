@@ -58,8 +58,8 @@ implementation of await-getline!:
      (await-getline! await resume #f port))
     ((await resume loop port)
      (await-read-suspendable! await resume loop port
-			      (lambda (p)
-				(read-line p))))))
+                              (lambda (p)
+                                (read-line p))))))
 ```
 
 ***
