@@ -26,11 +26,11 @@ await-glib-write-suspendable and await-glib-getline procedures.  To
 disable suspendable ports again, uninstall-suspendable-ports! can be
 called, but this means that those procedures can no longer be used
 while suspendable ports are disabled.  In addition, any port using
-those procedures must be made non-blocking using the fcntl as follows:
+those procedures must be made non-blocking using fcntl as follows:
 
 ```scheme
-(fcntl [port] F_SETFL (logior O_NONBLOCK
-                      (fcntl [port] F_GETFL)))
+(fcntl *port* F_SETFL (logior O_NONBLOCK
+                      (fcntl *port* F_GETFL)))
 ```
 
 The **(a-sync gnome-glib)** module provides the following procedures:
