@@ -7,11 +7,11 @@ Including this module will automatically enable suspendable ports.  To
 disable them again, the uninstall-suspendable-ports! procedure can be
 called, but this means that these procedures can no longer be used
 while suspendable ports are disabled.  In addition, any port using
-these procedures must be made non-blocking using the fcntl as follows:
+these procedures must be made non-blocking using fcntl as follows:
 
 ```scheme
-(fcntl [port] F_SETFL (logior O_NONBLOCK
-                              (fcntl [port] F_GETFL)))
+(fcntl *port* F_SETFL (logior O_NONBLOCK
+                              (fcntl *port* F_GETFL)))
 ```
 
 ***
