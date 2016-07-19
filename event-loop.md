@@ -26,7 +26,7 @@ non-blocking using the guile wrapper for the fcntl() system call in
 order to prevent a blocking read where it is not expected.  With
 guile-2.2 this means that with such sockets, suspendable ports should
 generally be used with the await-read-suspendable! procedure in the
-[[(async await-ports)|await ports]] module.  Secondly, with select()
+[[(a-sync await-ports)|await ports]] module.  Secondly, with select()
 the file descriptor value of a port passed to the watch should not
 exceed FD_SETSIZE.  Normally, by default the maximum soft user limit
 for open files is the same as FD_SETSIZE, and it is best if this
@@ -111,7 +111,7 @@ to this watch should usually exhaust the buffer by calling drain-input
 or by looping on char-ready?, or the port's ordinary input procedures
 should be used with suspendable ports using the
 await-read-suspendable! procedure in the
-[[(async await-ports)|await ports]] module).
+[[(a-sync await-ports)|await ports]] module).
 
 This procedure should not throw an exception unless memory is
 exhausted.  If 'proc' throws, say because of port errors, and the
@@ -158,7 +158,7 @@ with the '0' mode option or the R6RS open-file-input-port procedure
 with a buffer-mode of none, or by calling setvbuf), or the port's
 ordinary output procedures should be used with suspendable ports using
 the await-write-suspendable! procedure in the
-[[(async await-ports)|await ports]] module.
+[[(a-sync await-ports)|await ports]] module.
 
 This procedure should not throw an exception unless memory is
 exhausted.  If 'proc' throws, say because of port errors, and the
@@ -375,5 +375,5 @@ Here is an example of the use of event-timeout!:
 (event-loop-run!)
 ```
 
-The [[(async event-loop)|event loop]] module also loads the [[(a-sync monotonic-time)|monotonic time]]
+The [[(a-sync event-loop)|event loop]] module also loads the [[(a-sync monotonic-time)|monotonic time]]
 module.
