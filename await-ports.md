@@ -19,13 +19,13 @@ these procedures must be made non-blocking using fcntl as follows:
 
 This procedure is provided to implement read file watches using
 guile-2.2's suspendable ports.  'proc' is a procedure taking a single
-argument, to which the port will be passed when func is invoked, and
-is intended to use the port's normal read procedures.  'port' must be
-a suspendable non-blocking port.  'proc' will be executed whenever
-there is something available to read, and this procedure will return
-when 'proc' returns, as if by a blocking read.  The event loop will
-not be blocked by this procedure even if only individual characters or
-bytes comprising part characters are available at any one time.  It is
+argument, to which the port will be passed when it is invoked, and is
+intended to use the port's normal read procedures.  'port' must be a
+suspendable non-blocking port.  'proc' will be executed whenever there
+is something available to read, and this procedure will return when
+'proc' returns, as if by a blocking read.  The event loop will not be
+blocked by this procedure even if only individual characters or bytes
+comprising part characters are available at any one time.  It is
 intended to be called in a waitable procedure invoked by a-sync.  If
 an exceptional condition ('excpt) is encountered by the
 implementation, #f will be returned by this procedure and the read
@@ -44,9 +44,9 @@ on the default event loop.
 This procedure must (like the a-sync procedure) be called in the same
 thread as that in which the event loop runs.
 
-Exceptions (say, because of port or conversion errors) will propagate
-out of this procedure in the first instance, and if not caught locally
-will then propagate out of event-loop-run!.
+Exceptions (say, from 'proc' because of port or conversion errors)
+will propagate out of this procedure in the first instance, and if not
+caught locally will then propagate out of event-loop-run!.
 
 As an example of how to use await-read-suspendable!, here is the
 implementation of await-getline!:
@@ -179,9 +179,9 @@ Here is an example of the use of await-getsomelines!:
 
 This procedure is provided to implement write file watches using
 guile-2.2's suspendable ports.  'proc' is a procedure taking a single
-argument, to which the port will be passed when func is invoked, and
-is intended to use the port's normal write procedures.  'port' must be
-a suspendable non-blocking port.  'proc' will be executed whenever the
+argument, to which the port will be passed when it is invoked, and is
+intended to use the port's normal write procedures.  'port' must be a
+suspendable non-blocking port.  'proc' will be executed whenever the
 port is available to write to, and this procedure will return when
 'proc' returns, as if by a blocking write.  The event loop will not be
 blocked by this procedure even if only individual characters or bytes
@@ -202,6 +202,6 @@ on the default event loop.
 This procedure must (like the a-sync procedure) be called in the same
 thread as that in which the event loop runs.
 
-Exceptions (say, because of port or conversion errors) will propagate
-out of this procedure in the first instance, and if not caught locally
-will then propagate out of event-loop-run!.
+Exceptions (say, from 'proc' because of port or conversion errors)
+will propagate out of this procedure in the first instance, and if not
+caught locally will then propagate out of event-loop-run!.
