@@ -9,14 +9,14 @@ single threaded.
 However, the event loop provided by this module does support multiple
 threads.  Most of the event loop procedures in this module are thread
 safe and may be called in any thread.  The thread safe procedures are
-event-loop-run!  (as mentioned, this will cause the event loop to run
+event-loop-run! (as mentioned, this will cause the event loop to run
 in the thread which calls it), event-loop-block!, event-loop-quit!,
-event-post!, event-loop-add-read-watch!, event-loop-add-write-watch!,
-event-loop-remove-read-watch!, event-loop-remove-write-watch!,
-timeout-post! and timeout-remove!.  In particular, event-post! allows
-worker threads to post an event to an event loop, say with the result
-of a computation, so that the event callback will execute in the event
-loop thread.
+event-post!, event-loop-tasks, event-loop-add-read-watch!,
+event-loop-add-write-watch!, event-loop-remove-read-watch!,
+event-loop-remove-write-watch!, timeout-post! and timeout-remove!.  In
+particular, event-post! allows worker threads to post an event to an
+event loop, say with the result of a computation, so that the event
+callback will execute in the event loop thread.
 
 The file watches provided by this module use guile's wrapper for the
 select() system call.  This has two consequences.  First, in linux
@@ -25,12 +25,31 @@ means that it may be best with sockets to set the socket as
 non-blocking using the guile wrapper for the fcntl() system call in
 order to prevent a blocking read where it is not expected.  With
 guile-2.2 this means that with such sockets, suspendable ports should
-generally be used with the await-read-suspendable! procedure in the
+generally be used with the await-read-suspendable! or
+await-write-suspendable! procedures in the
 [[(a-sync await-ports)|await ports]] module.  Secondly, with select()
 the file descriptor value of a port passed to the watch should not
 exceed FD_SETSIZE.  Normally, by default the maximum soft user limit
 for open files is the same as FD_SETSIZE, and it is best if this
 situation is retained by user code.
+
+Where a file watch on a file descriptor or port has been added with
+event-loop-add-read-watch! or event-loop-add-write-watch!, the event
+loop should be treated as owning the status of the descriptor or port
+until it has subsequently been removed with
+event-loop-remove-read-watch! or event-loop-remove-write-watch!.  In
+particular, if the watch is on a port, an error in the fileno
+procedure will arise at some point if the port is closed (say by
+calling close, close-port, close-input-port or close-output-port)
+before its watch has been removed from the event loop; if the watch is
+on a file descriptor and the descriptor value is reused by the
+operating system, there may be a phantom watch on the new descriptor.
+Also note that if a worker thread other than the event loop thread
+removes the watch and immediately follows it with a close of the port
+or descriptor, the file watch callback may be called once in
+consequence, so in such a case either the callback should be ready to
+handle a possibly closed port or descriptor or the worker thread
+should post the closing as an event using event-post!.
 
 This module provides the following procedures:
 
@@ -142,9 +161,7 @@ await-read-suspendable! procedure in the
 [[(a-sync await-ports)|await ports]] module).
 
 This procedure should not throw an exception unless memory is
-exhausted.  If 'proc' throws, say because of port errors, and the
-exception is not caught locally, it will propagate out of
-event-loop-run!.
+exhausted.
 
 ***
 `(event-loop-add-write-watch! file proc [loop])`
@@ -181,17 +198,15 @@ buffer flush, and if the size of the buffer is greater than the number
 of characters that the file can receive without blocking, blocking
 might still occur.  Unless the port will carry out a partial flush in
 such a case, this procedure will therefore generally work best either
-with unbuffered ports (say by using the open-file or fdopen procedure
-with the '0' mode option or the R6RS open-file-input-port procedure
-with a buffer-mode of none, or by calling setvbuf), or the port's
-ordinary output procedures should be used with suspendable ports using
-the await-write-suspendable! procedure in the
-[[(a-sync await-ports)|await ports]] module.
+with unbuffered ports (say by using the open-file, fdopen or
+duplicate-port procedure with the '0' mode option or the R6RS
+open-file-input-port procedure with a buffer-mode of none, or by
+calling setvbuf), or the port's ordinary output procedures should be
+used with suspendable ports using the await-write-suspendable!
+procedure in the [[(a-sync await-ports)|await ports]] module.
 
 This procedure should not throw an exception unless memory is
-exhausted.  If 'proc' throws, say because of port errors, and the
-exception is not caught locally, it will propagate out of
-event-loop-run!.
+exhausted.
 
 ***
 `(event-loop-remove-read-watch! file [loop])`
