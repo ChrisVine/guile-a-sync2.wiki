@@ -238,8 +238,8 @@ It is intended to be called in a waitable procedure invoked by a-sync,
 and will write a string to the port.  The 'loop' argument is optional:
 this procedure operates on the event loop passed in as an argument, or
 if none is passed (or #f is passed), on the default event loop.  If an
-exceptional condition ('excpt) is encountered by the implementation,
-#f will be returned by this procedure and the write operations to be
+exceptional condition ('excpt) is encountered by the implementation, #f
+will be returned by this procedure and the write operations to be
 performed by 'proc' will be abandonned, otherwise #t will be returned.
 However exceptional conditions on write ports cannot normally occur.
 
