@@ -3,6 +3,17 @@ guile-2.2's suspendable ports with event loops, and a convenient way
 of using ports' normal input and output procedures with non-blocking
 ports.
 
+For this purpose, the 'normal input and output' procedures which may
+be used with await-read-suspendable! and await-write-suspendable!
+cover most but not all i/o procedures.  Thus, the following are safe
+to use with non-blocking suspendable ports: read-char, get-char,
+peek-char, lookahead-char, read-line, get-line, get-u8, lookahead-u8,
+get-bytevector-n, get-string-all, write-char, put-char, put-u8,
+put-string, put-bytevector, newline, force-output and
+flush-output-port.  Some others are not at present safe to use with
+suspendable ports, including get-bytevector-n!, get-bytevector-some,
+get-bytevector-all, get-string-n, read, write and display.
+
 Including this module will automatically enable suspendable ports.  To
 disable them again, the uninstall-suspendable-ports! procedure can be
 called, but this means that these procedures can no longer be used
@@ -78,9 +89,9 @@ argument is optional: this procedure operates on the event loop passed
 in as an argument, or if none is passed (or #f is passed), on the
 default event loop.  If an exceptional condition ('excpt) is
 encountered by the implementation, #f will be returned by this
-procedure and the read operations to be performed by 'proc' will be
-abandonned.  See the documentation on the await-read-suspendable!
-procedure for further particulars about this procedure.
+procedure and the read operation will be abandonned.  See the
+documentation on the await-read-suspendable! procedure for further
+particulars about this procedure.
 
 Here is an example of the use of await-getline!:
 ```scheme
@@ -176,6 +187,106 @@ Here is an example of the use of await-getsomelines!:
 ```
 
 ***
+`(await-getblock! await resume [loop] port size)`
+
+This procedure is provided mainly to retain compatibility with the
+guile-a-sync library for guile-2.0, because it is trivial to implement
+this kind of functionality with await-read-suspendable!  (and is
+implemented by await-read-suspendable!).
+
+It is intended to be called in a waitable procedure invoked by a-sync,
+and reads a block of data, such as a binary record, of size 'size'
+from a non-blocking suspendable port 'port'.  This procedure and will
+return a pair, normally comprising as its car a bytevector of length
+'size' containing the data, and as its cdr the number of bytes
+received and placed in the bytevector (which will be the same as
+'size' unless an end-of-file object was encountered part way through
+receiving the data).  If an exceptional condition ('excpt) is
+encountered, a pair comprising (#f . #f) will be returned.  If an
+end-of-file object is encountered without any bytes of data, a pair
+with eof-object as car and #f as cdr will be returned.
+
+The 'loop' argument is optional: this procedure operates on the event
+loop passed in as an argument, or if none is passed (or #f is passed),
+on the default event loop.
+
+See the documentation on the await-read-suspendable! procedure for
+further particulars about this procedure.
+
+This procedure is first available in version 0.6 of this library.
+
+***
+`(await-geteveryblock! await resume [loop] port size proc)`
+
+This procedure is provided mainly to retain compatibility with the
+guile-a-sync library for guile-2.0, because it is trivial to implement
+this kind of functionality with await-read-suspendable! (and is
+implemented by await-read-suspendable!).
+
+It is intended to be called in a waitable procedure invoked by a-sync,
+and and will apply 'proc' to any block of data received, such as a
+binary record.  'proc' should be a procedure taking two arguments,
+first a bytevector of length 'size' containing the block of data read
+and second the size of the block of data placed in the bytevector.
+The value passed as the size of the block of data placed in the
+bytevector will always be the same as 'size' unless end-of-file has
+been encountered after receiving only a partial block of data.  The
+watch will not end until end-of-file or an exceptional condition
+('excpt) is reached.  In the event of that happening, this procedure
+will end and return an end-of-file object or #f respectively.
+
+For efficiency reasons, this procedure passes its internal bytevector
+buffer to 'proc' as proc's first argument and, when 'proc' returns,
+re-uses it.  Therefore, if 'proc' stores its first argument for use
+after 'proc' has returned, it should store it by copying it.
+
+The 'loop' argument is optional: this procedure operates on the event
+loop passed in as an argument, or if none is passed (or #f is passed),
+on the default event loop.
+
+See the documentation on the await-read-suspendable! procedure for
+further particulars about this procedure.
+
+This procedure is first available in version 0.6 of this library.
+
+***
+`(await-getsomeblocks! await resume [loop] port size proc)`
+
+This procedure is intended to be called in a waitable procedure
+invoked by a-sync, and does the same as await-geteveryblock!, except
+that it provides a third argument to 'proc', namely an escape
+continuation which can be invoked by 'proc' to cause the procedure to
+return before end-of-file is reached.  Behavior is identical to
+await-geteveryblock! if the continuation is not invoked.
+
+This procedure will apply 'proc' to any block of data received, such
+as a binary record.  'proc' should be a procedure taking three
+arguments, first a bytevector of length 'size' containing the block of
+data read, second the size of the block of data placed in the
+bytevector and third an escape continuation.  The value passed as the
+size of the block of data placed in the bytevector will always be the
+same as 'size' unless end-of-file has been encountered after receiving
+only a partial block of data.  The watch will not end until
+end-of-file or an exceptional condition ('excpt) is reached, which
+would cause this procedure to end and return an end-of-file object or
+#f respectively, or until the escape continuation is invoked, in which
+case the value passed to the escape continuation will be returned.
+
+For efficiency reasons, this procedure passes its internal bytevector
+buffer to 'proc' as proc's first argument and, when 'proc' returns,
+re-uses it.  Therefore, if 'proc' stores its first argument for use
+after 'proc' has returned, it should store it by copying it.
+
+The 'loop' argument is optional: this procedure operates on the event
+loop passed in as an argument, or if none is passed (or #f is passed),
+on the default event loop.
+
+See the documentation on the await-read-suspendable! procedure for
+further particulars about this procedure.
+
+This procedure is first available in version 0.6 of this library.
+
+***
 `(await-write-suspendable! await resume [loop] port proc)`
 
 This procedure is provided to implement write file watches using
@@ -227,6 +338,32 @@ implementation of await-put-string!:
 ```
 
 ***
+`(await-put-bytevector! await resume [loop] port bv)`
+
+This procedure is provided mainly to retain compatibility with the
+guile-a-sync library for guile-2.0, because it is trivial to implement
+with await-write-suspendable! (and is implemented by
+await-write-suspendable!).
+
+It is intended to be called in a waitable procedure invoked by a-sync,
+and will write the contents of bytevector 'bv' to 'port'.  The 'loop'
+argument is optional: this procedure operates on the event loop passed
+in as an argument, or if none is passed (or #f is passed), on the
+default event loop.  If an exceptional condition ('excpt) is
+encountered by the implementation, #f will be returned by this
+procedure and the write operation will be abandonned, otherwise #t
+will be returned.  However exceptional conditions on write ports
+cannot normally occur.
+
+The port will be flushed by this procedure upon conclusion of the
+writing of the string.
+
+See the documentation on the await-write-suspendable! procedure for
+further particulars about this procedure.
+
+This procedure is first available in version 0.6 of this library.
+
+***
 `(await-put-string! await resume [loop] port text)`
 
 This procedure is provided mainly to retain compatibility with the
@@ -235,13 +372,13 @@ with await-write-suspendable! (and is implemented by
 await-write-suspendable!).
 
 It is intended to be called in a waitable procedure invoked by a-sync,
-and will write a string to the port.  The 'loop' argument is optional:
-this procedure operates on the event loop passed in as an argument, or
-if none is passed (or #f is passed), on the default event loop.  If an
-exceptional condition ('excpt) is encountered by the implementation, #f
-will be returned by this procedure and the write operations to be
-performed by 'proc' will be abandonned, otherwise #t will be returned.
-However exceptional conditions on write ports cannot normally occur.
+and will write the string 'text' to 'port'.  The 'loop' argument is
+optional: this procedure operates on the event loop passed in as an
+argument, or if none is passed (or #f is passed), on the default event
+loop.  If an exceptional condition ('excpt) is encountered by the
+implementation, #f will be returned by this procedure and the write
+operation will be abandonned, otherwise #t will be returned.  However
+exceptional conditions on write ports cannot normally occur.
 
 The port will be flushed by this procedure upon conclusion of the
 writing of the string.
