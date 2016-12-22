@@ -38,17 +38,18 @@ is something available to read, and this procedure will return when
 'proc' returns, as if by a blocking read.  The event loop will not be
 blocked by this procedure even if only individual characters or bytes
 comprising part characters are available at any one time.  It is
-intended to be called in a waitable procedure invoked by a-sync.  If
-an exceptional condition ('excpt) is encountered by the
-implementation, #f will be returned by this procedure and the read
-operations to be performed by 'proc' will be abandonned; there is
-however no guarantee that any exceptional condition that does arise
-will be encountered by the implementation - the user procedure 'proc'
-may get there first and deal with it, or it may not.  However
-exceptional conditions are very rare, usually comprising only
-out-of-band data on a TCP socket, or a pseudoterminal master in packet
-mode seeing state change in a slave.  In the absence of an exceptional
-condition, the value returned by 'proc' will be returned.
+intended to be called within a waitable procedure invoked by a-sync
+(which supplies the 'await' and 'resume' arguments).  If an
+exceptional condition ('excpt) is encountered by the implementation,
+#f will be returned by this procedure and the read operations to be
+performed by 'proc' will be abandonned; there is however no guarantee
+that any exceptional condition that does arise will be encountered by
+the implementation - the user procedure 'proc' may get there first and
+deal with it, or it may not.  However exceptional conditions are very
+rare, usually comprising only out-of-band data on a TCP socket, or a
+pseudoterminal master in packet mode seeing state change in a slave.
+In the absence of an exceptional condition, the value returned by
+'proc' will be returned.
 
 The 'loop' argument is optional: this procedure operates on the event
 loop passed in as an argument, or if none is passed (or #f is passed),
@@ -83,16 +84,17 @@ guile-a-sync library for guile-2.0, because it is trivial to implement
 with await-read-suspendable! (and is implemented by
 await-read-suspendable!).
 
-It is intended to be called in a waitable procedure invoked by a-sync,
-and reads a line of text from a non-blocking suspendable port and
-returns it (without the terminating '\n' character).  The 'loop'
-argument is optional: this procedure operates on the event loop passed
-in as an argument, or if none is passed (or #f is passed), on the
-default event loop.  If an exceptional condition ('excpt) is
-encountered by the implementation, #f will be returned by this
-procedure and the read operation will be abandonned.  See the
-documentation on the await-read-suspendable! procedure for further
-particulars about this procedure.
+It is intended to be called within a waitable procedure invoked by
+a-sync (which supplies the 'await' and 'resume' arguments), and reads
+a line of text from a non-blocking suspendable port and returns it
+(without the terminating '\n' character).  The 'loop' argument is
+optional: this procedure operates on the event loop passed in as an
+argument, or if none is passed (or #f is passed), on the default event
+loop.  If an exceptional condition ('excpt) is encountered by the
+implementation, #f will be returned by this procedure and the read
+operation will be abandonned.  See the documentation on the
+await-read-suspendable! procedure for further particulars about this
+procedure.
 
 Here is an example of the use of await-getline!:
 ```scheme
@@ -117,16 +119,17 @@ guile-a-sync library for guile-2.0, because it is trivial to implement
 with await-read-suspendable! (and is implemented by
 await-read-suspendable!).
 
-It is intended to be called in a waitable procedure invoked by a-sync,
-and will apply 'proc' to every complete line of text received (without
-the terminating '\n' character).  The watch will not end until
-end-of-file or an exceptional condition ('excpt) is reached.  In the
-event of that happening, this procedure will end and return an
-end-of-file object or #f respectively.  The 'loop' argument is
-optional: this procedure operates on the event loop passed in as an
-argument, or if none is passed (or #f is passed), on the default event
-loop.  See the documentation on the await-read-suspendable! procedure
-for further particulars about this procedure.
+It is intended to be called within a waitable procedure invoked by
+a-sync (which supplies the 'await' and 'resume' arguments), and will
+apply 'proc' to every complete line of text received (without the
+terminating '\n' character).  The watch will not end until end-of-file
+or an exceptional condition ('excpt) is reached.  In the event of that
+happening, this procedure will end and return an end-of-file object or
+#f respectively.  The 'loop' argument is optional: this procedure
+operates on the event loop passed in as an argument, or if none is
+passed (or #f is passed), on the default event loop.  See the
+documentation on the await-read-suspendable! procedure for further
+particulars about this procedure.
 
 Here is an example of the use of await-geteveryline! (because the
 keyboard has no end-of-file, use Ctrl-C to exit this code snippet):
@@ -149,12 +152,13 @@ keyboard has no end-of-file, use Ctrl-C to exit this code snippet):
 ***
 `(await-getsomelines! await resume [loop] port proc)`
 
-This procedure is intended to be called in a waitable procedure
-invoked by a-sync, and does the same as await-geteveryline!, except
-that it provides a second argument to 'proc', namely an escape
-continuation which can be invoked by 'proc' to cause the procedure to
-return before end-of-file is reached.  Behavior is identical to
-await-geteveryline! if the continuation is not invoked.
+This procedure is intended to be called within a waitable procedure
+invoked by a-sync (which supplies the 'await' and 'resume' arguments),
+and does the same as await-geteveryline!, except that it provides a
+second argument to 'proc', namely an escape continuation which can be
+invoked by 'proc' to cause the procedure to return before end-of-file
+is reached.  Behavior is identical to await-geteveryline! if the
+continuation is not invoked.
 
 This procedure will apply 'proc' to every complete line of text
 received (without the terminating '\n' character).  The watch will not
@@ -192,20 +196,21 @@ Here is an example of the use of await-getsomelines!:
 
 This procedure is provided mainly to retain compatibility with the
 guile-a-sync library for guile-2.0, because it is trivial to implement
-this kind of functionality with await-read-suspendable!  (and is
+this kind of functionality with await-read-suspendable! (and is
 implemented by await-read-suspendable!).
 
-It is intended to be called in a waitable procedure invoked by a-sync,
-and reads a block of data, such as a binary record, of size 'size'
-from a non-blocking suspendable port 'port'.  This procedure and will
-return a pair, normally comprising as its car a bytevector of length
-'size' containing the data, and as its cdr the number of bytes
-received and placed in the bytevector (which will be the same as
-'size' unless an end-of-file object was encountered part way through
-receiving the data).  If an exceptional condition ('excpt) is
-encountered, a pair comprising (#f . #f) will be returned.  If an
-end-of-file object is encountered without any bytes of data, a pair
-with eof-object as car and #f as cdr will be returned.
+It is intended to be called within a waitable procedure invoked by
+a-sync (which supplies the 'await' and 'resume' arguments), and reads
+a block of data, such as a binary record, of size 'size' from a
+non-blocking suspendable port 'port'.  This procedure and will return
+a pair, normally comprising as its car a bytevector of length 'size'
+containing the data, and as its cdr the number of bytes received and
+placed in the bytevector (which will be the same as 'size' unless an
+end-of-file object was encountered part way through receiving the
+data).  If an exceptional condition ('excpt) is encountered, a pair
+comprising (#f . #f) will be returned.  If an end-of-file object is
+encountered without any bytes of data, a pair with eof-object as car
+and #f as cdr will be returned.
 
 The 'loop' argument is optional: this procedure operates on the event
 loop passed in as an argument, or if none is passed (or #f is passed),
@@ -224,17 +229,18 @@ guile-a-sync library for guile-2.0, because it is trivial to implement
 this kind of functionality with await-read-suspendable! (and is
 implemented by await-read-suspendable!).
 
-It is intended to be called in a waitable procedure invoked by a-sync,
-and and will apply 'proc' to any block of data received, such as a
-binary record.  'proc' should be a procedure taking two arguments,
-first a bytevector of length 'size' containing the block of data read
-and second the size of the block of data placed in the bytevector.
-The value passed as the size of the block of data placed in the
-bytevector will always be the same as 'size' unless end-of-file has
-been encountered after receiving only a partial block of data.  The
-watch will not end until end-of-file or an exceptional condition
-('excpt) is reached.  In the event of that happening, this procedure
-will end and return an end-of-file object or #f respectively.
+It is intended to be called within a waitable procedure invoked by
+a-sync (which supplies the 'await' and 'resume' arguments), and will
+apply 'proc' to any block of data received, such as a binary record.
+'proc' should be a procedure taking two arguments, first a bytevector
+of length 'size' containing the block of data read and second the size
+of the block of data placed in the bytevector.  The value passed as
+the size of the block of data placed in the bytevector will always be
+the same as 'size' unless end-of-file has been encountered after
+receiving only a partial block of data.  The watch will not end until
+end-of-file or an exceptional condition ('excpt) is reached.  In the
+event of that happening, this procedure will end and return an
+end-of-file object or #f respectively.
 
 For efficiency reasons, this procedure passes its internal bytevector
 buffer to 'proc' as proc's first argument and, when 'proc' returns,
@@ -253,12 +259,13 @@ This procedure is first available in version 0.6 of this library.
 ***
 `(await-getsomeblocks! await resume [loop] port size proc)`
 
-This procedure is intended to be called in a waitable procedure
-invoked by a-sync, and does the same as await-geteveryblock!, except
-that it provides a third argument to 'proc', namely an escape
-continuation which can be invoked by 'proc' to cause the procedure to
-return before end-of-file is reached.  Behavior is identical to
-await-geteveryblock! if the continuation is not invoked.
+This procedure is intended to be called within a waitable procedure
+invoked by a-sync (which supplies the 'await' and 'resume' arguments),
+and does the same as await-geteveryblock!, except that it provides a
+third argument to 'proc', namely an escape continuation which can be
+invoked by 'proc' to cause the procedure to return before end-of-file
+is reached.  Behavior is identical to await-geteveryblock! if the
+continuation is not invoked.
 
 This procedure will apply 'proc' to any block of data received, such
 as a binary record.  'proc' should be a procedure taking three
@@ -299,16 +306,16 @@ port is available to write to, and this procedure will return when
 'proc' returns, as if by a blocking write.  The event loop will not be
 blocked by this procedure even if only individual characters or bytes
 comprising part characters can be written at any one time.  It is
-intended to be called in a waitable procedure invoked by a-sync.  If
-an exceptional condition ('excpt) is encountered by the
-implementation, #f will be returned by this procedure and the write
-operations to be performed by 'proc' will be abandonned; there is
-however no guarantee that any exceptional condition that does arise
-will be encountered by the implementation - the user procedure 'proc'
-may get there first and deal with it, or it may not.  However
-exceptional conditions on write ports cannot normally occur.  In the
-absence of an exceptional condition, the value returned by 'proc' will
-be returned.
+intended to be called within a waitable procedure invoked by a-sync
+(which supplies the 'await' and 'resume' arguments).  If an
+exceptional condition ('excpt) is encountered by the implementation,
+#f will be returned by this procedure and the write operations to be
+performed by 'proc' will be abandonned; there is however no guarantee
+that any exceptional condition that does arise will be encountered by
+the implementation - the user procedure 'proc' may get there first and
+deal with it, or it may not.  However exceptional conditions on write
+ports cannot normally occur.  In the absence of an exceptional
+condition, the value returned by 'proc' will be returned.
 
 The 'loop' argument is optional: this procedure operates on the event
 loop passed in as an argument, or if none is passed (or #f is passed),
@@ -346,15 +353,15 @@ guile-a-sync library for guile-2.0, because it is trivial to implement
 with await-write-suspendable! (and is implemented by
 await-write-suspendable!).
 
-It is intended to be called in a waitable procedure invoked by a-sync,
-and will write the contents of bytevector 'bv' to 'port'.  The 'loop'
-argument is optional: this procedure operates on the event loop passed
-in as an argument, or if none is passed (or #f is passed), on the
-default event loop.  If an exceptional condition ('excpt) is
-encountered by the implementation, #f will be returned by this
-procedure and the write operation will be abandonned, otherwise #t
-will be returned.  However exceptional conditions on write ports
-cannot normally occur.
+It is intended to be called within a waitable procedure invoked by
+a-sync (which supplies the 'await' and 'resume' arguments), and will
+write the contents of bytevector 'bv' to 'port'.  The 'loop' argument
+is optional: this procedure operates on the event loop passed in as an
+argument, or if none is passed (or #f is passed), on the default event
+loop.  If an exceptional condition ('excpt) is encountered by the
+implementation, #f will be returned by this procedure and the write
+operation will be abandonned, otherwise #t will be returned.  However
+exceptional conditions on write ports cannot normally occur.
 
 The port will be flushed by this procedure upon conclusion of the
 writing of the string.
@@ -372,14 +379,15 @@ guile-a-sync library for guile-2.0, because it is trivial to implement
 with await-write-suspendable! (and is implemented by
 await-write-suspendable!).
 
-It is intended to be called in a waitable procedure invoked by a-sync,
-and will write the string 'text' to 'port'.  The 'loop' argument is
-optional: this procedure operates on the event loop passed in as an
-argument, or if none is passed (or #f is passed), on the default event
-loop.  If an exceptional condition ('excpt) is encountered by the
-implementation, #f will be returned by this procedure and the write
-operation will be abandonned, otherwise #t will be returned.  However
-exceptional conditions on write ports cannot normally occur.
+It is intended to be called within a waitable procedure invoked by
+a-sync (which supplies the 'await' and 'resume' arguments), and will
+write the string 'text' to 'port'.  The 'loop' argument is optional:
+this procedure operates on the event loop passed in as an argument, or
+if none is passed (or #f is passed), on the default event loop.  If an
+exceptional condition ('excpt) is encountered by the implementation,
+#f will be returned by this procedure and the write operation will be
+abandonned, otherwise #t will be returned.  However exceptional
+conditions on write ports cannot normally occur.
 
 The port will be flushed by this procedure upon conclusion of the
 writing of the string.

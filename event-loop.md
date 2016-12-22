@@ -331,9 +331,10 @@ specified by the 'loop' argument when 'thunk' has finished, or to the
 default event loop if no 'loop' argument is provided or if #f is
 provided as the 'loop' argument (pattern matching is used to detect
 the type of the third argument).  This procedure calls 'await' and
-will return the thunk's return value.  It is intended to be called in
-a waitable procedure invoked by a-sync.  It will normally be necessary
-to call event-loop-block! before invoking this procedure.  If the
+will return the thunk's return value.  It is intended to be called
+within a waitable procedure invoked by a-sync (which supplies the
+'await' and 'resume' arguments).  It will normally be necessary to
+call event-loop-block! before invoking this procedure.  If the
 optional 'handler' argument is provided, then that handler will be run
 in the event loop thread if 'thunk' throws and the return value of the
 handler would become the return value of this procedure; otherwise the
@@ -382,8 +383,9 @@ will then be posted to the event loop specified by the 'waiter'
 argument, or to the default event loop if no 'waiter' argument is
 provided or if #f is provided as the 'waiter' argument, and will
 comprise this procedure's return value.  This procedure is intended to
-be called in a waitable procedure invoked by a-sync.  It will normally
-be necessary to call event-loop-block! on 'waiter' (or on the default
+be called within a waitable procedure invoked by a-sync (which
+supplies the 'await' and 'resume' arguments).  It will normally be
+necessary to call event-loop-block! on 'waiter' (or on the default
 event loop) before invoking this procedure.
 
 This procedure calls 'await' and must (like the a-sync procedure) be
@@ -444,13 +446,14 @@ use with an event loop, which will run 'thunk' in the event loop
 specified by the 'loop' argument, or in the default event loop if no
 'loop' argument is provided or #f is provided as the 'loop' argument.
 This procedure calls 'await' and will return the thunk's return value.
-It is intended to be called in a waitable procedure invoked by a-sync.
-It is the single-threaded corollary of await-task-in-thread!.  This
-means that (unlike with await-task-in-thread!) while 'thunk' is
-running other events in the event loop will not make progress, so
-blocking calls should not be made in 'thunk'.  This procedure can be
-useful for the purpose of implementing co-operative multi-tasking, say
-by composing tasks with compose-a-sync (see the [[(a-sync compose)|compose]]
+It is intended to be called within a waitable procedure invoked by
+a-sync (which supplies the 'await' and 'resume' arguments).  It is the
+single-threaded corollary of await-task-in-thread!.  This means that
+(unlike with await-task-in-thread!) while 'thunk' is running other
+events in the event loop will not make progress, so blocking calls
+should not be made in 'thunk'.  This procedure can be useful for the
+purpose of implementing co-operative multi-tasking, say by composing
+tasks with compose-a-sync (see the [[(a-sync compose)|compose]]
 module).
 
 This procedure must (like the a-sync procedure) be called in the same
@@ -511,9 +514,10 @@ exception and 'handler' is run (the 'guile-a-sync-thread-error symbol
 is reserved to the implementation and should not be yielded by the
 generator).
 
-This procedure is intended to be called in a waitable procedure
-invoked by a-sync.  It will normally be necessary to call
-event-loop-block! before invoking this procedure.
+This procedure is intended to be called within a waitable procedure
+invoked by a-sync (which supplies the 'await' and 'resume' arguments).
+It will normally be necessary to call event-loop-block! before
+invoking this procedure.
 
 This procedure must (like the a-sync procedure) be called in the same
 thread as that in which the event loop runs.  As mentioned above, the
@@ -569,10 +573,10 @@ argument is provided or if #f is provided as the 'waiter' argument.
 'proc' should be a procedure taking a single argument, namely the
 value yielded by the generator.
 
-This procedure is intended to be called in a waitable procedure
-invoked by a-sync.  It will normally be necessary to call
-event-loop-block! on 'waiter' (or on the default event loop) before
-invoking this procedure.
+This procedure is intended to be called within a waitable procedure
+invoked by a-sync (which supplies the 'await' and 'resume' arguments).
+It will normally be necessary to call event-loop-block! on 'waiter'
+(or on the default event loop) before invoking this procedure.
 
 This procedure calls 'await' and will return when the generator has
 finished.  It must (like the a-sync procedure) be called in the same
@@ -651,15 +655,15 @@ multi-plexed with other events.
 This procedure must (like the a-sync procedure) be called in the same
 thread as that in which the event loop runs.
 
-This procedure is intended to be called in a waitable procedure
-invoked by a-sync.  It is the single-threaded corollary of
-await-generator-in-thread!.  This means that (unlike with
-await-generator-in-thread!) while 'generator' is running other
-events in the event loop will not make progress, so blocking calls
-(other than to the yield procedure) should not be made in 'generator'.
-This procedure can be useful for the purpose of implementing
-co-operative multi-tasking, say by composing tasks with
-compose-a-sync (see compose.scm).
+This procedure is intended to be called within a waitable procedure
+invoked by a-sync (which supplies the 'await' and 'resume' arguments).
+It is the single-threaded corollary of await-generator-in-thread!.
+This means that (unlike with await-generator-in-thread!) while
+'generator' is running other events in the event loop will not make
+progress, so blocking calls (other than to the yield procedure) should
+not be made in 'generator'.  This procedure can be useful for the
+purpose of implementing co-operative multi-tasking, say by composing
+tasks with compose-a-sync (see compose.scm).
 
 This procedure calls event-post! in the event loop concerned.  This is
 done in the same thread as that in which the event loop runs so it
@@ -701,12 +705,13 @@ Here is an example of the use of await-generator!:
 This is a convenience procedure for use with an event loop, which will
 run 'thunk' in the event loop thread when the timeout expires.  This
 procedure calls 'await' and will return the thunk's return value.  It
-is intended to be called in a waitable procedure invoked by a-sync.
-The timeout is single shot only - as soon as 'thunk' has run once and
-completed, the timeout will be removed from the event loop.  The
-'loop' argument is optional: this procedure operates on the event loop
-passed in as an argument, or if none is passed (or #f is passed), on
-the default event loop.
+is intended to be called within a waitable procedure invoked by a-sync
+(which supplies the 'await' and 'resume' arguments).  The timeout is
+single shot only - as soon as 'thunk' has run once and completed, the
+timeout will be removed from the event loop.  The 'loop' argument is
+optional: this procedure operates on the event loop passed in as an
+argument, or if none is passed (or #f is passed), on the default event
+loop.
 
 This procedure must (like the a-sync procedure) be called in the same
 thread as that in which the event loop runs.
