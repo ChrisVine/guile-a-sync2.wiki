@@ -451,10 +451,17 @@ a-sync (which supplies the 'await' and 'resume' arguments).  It is the
 single-threaded corollary of await-task-in-thread!.  This means that
 (unlike with await-task-in-thread!) while 'thunk' is running other
 events in the event loop will not make progress, so blocking calls
-should not be made in 'thunk'.  This procedure can be useful for the
-purpose of implementing co-operative multi-tasking, say by composing
-tasks with compose-a-sync (see the [[(a-sync compose)|compose]]
-module).
+should not be made in 'thunk'.
+
+This procedure can be used for the purpose of implementing
+co-operative multi-tasking.  However, when 'thunk' is executed, this
+procedure is waiting on 'await', so 'await' and 'resume' cannot be
+used again in 'thunk' (although 'thunk' can call a-sync to start
+another series of asynchronous operations with a new await-resume
+pair).  For that reason, await-yield! is usually more convenient for
+composing asynchronous tasks.  In retrospect, this procedure offers
+little over await-yield!, apart from symmetry with
+await-task-in-thread!.
 
 This procedure must (like the a-sync procedure) be called in the same
 thread as that in which the event loop runs.
@@ -482,6 +489,48 @@ Here is an example of the use of await-task!:
                          (await-task! await resume
                                       (lambda ()
                                         (+ 1 1))))))
+(event-loop-run!)
+```
+
+***
+`(await-yield! await resume [loop])`
+
+This is a convenience procedure which will surrender execution to the
+relevant event loop, so that code in other a-sync or compose-a-sync
+blocks can run.  The remainder of the code after the call to
+await-yield! in the current a-sync or compose-a-sync block will
+execute on the next iteration through the loop.  It is intended to be
+called within a waitable procedure invoked by a-sync (which supplies
+the 'await' and 'resume' arguments).  It's effect is similar to
+calling await-task! with a task that does nothing.
+
+This procedure must (like the a-sync procedure) be called in the same
+thread as that in which the relevant event loop runs: for this purpose
+"the relevant event loop" is the event loop given by the 'loop'
+argument, or if no 'loop' argument is provided or #f is provided as
+the 'loop' argument, then the default event loop.
+
+This procedure calls event-post! in the event loop concerned.  This is
+done in the same thread as that in which the event loop runs so it
+cannot of itself be throttled.  However it may contribute to the
+number of accumulated unexecuted tasks in the event loop and therefore
+contribute to the throttling of other threads by the loop.  See the
+documentation on the make-event-loop procedure for further information
+about that.
+
+This procedure should not throw any exceptions unless memory is
+exhausted.
+
+This procedure is first available in version 0.7 of this library.
+
+Here is an example of the use of await-yield!:
+
+```scheme
+(set-default-event-loop!) ;; if none has yet been set
+(a-sync (lambda (await resume)
+          (display "In first iteration through event loop\n")
+          (await-yield! await resume)
+          (display "In next iteration through event loop\n")))
 (event-loop-run!)
 ```
 
@@ -652,6 +701,10 @@ namely the value yielded by the generator.  Each time 'proc' runs it
 will do so as a separate event in the event loop and so be
 multi-plexed with other events.
 
+When 'proc' executes, this procedure will have released 'await' and
+'resume', so they may be used by 'proc' to initiate other asynchronous
+operations sequentially.
+
 This procedure must (like the a-sync procedure) be called in the same
 thread as that in which the event loop runs.
 
@@ -713,6 +766,14 @@ optional: this procedure operates on the event loop passed in as an
 argument, or if none is passed (or #f is passed), on the default event
 loop.
 
+In practice, calling await-sleep! may often be more convenient for
+composing asynchronous code than using this procedure.  That is
+because, when 'thunk' is executed, this procedure is waiting on
+'await', so 'await' and 'resume' cannot be used again in 'thunk'
+(although 'thunk' can call a-sync to start another series of
+asynchronous operations with a new await-resume pair).  In retrospect,
+this procedure offers little over await-sleep!.
+
 This procedure must (like the a-sync procedure) be called in the same
 thread as that in which the event loop runs.
 
@@ -732,6 +793,42 @@ Here is an example of the use of event-timeout!:
                                          100
                                          (lambda ()
                                            "expired")))))
+(event-loop-run!)
+```
+
+***
+`(await-sleep! await resume [loop] msecs)`
+
+This is a convenience procedure which will suspend execution of code
+in the current a-sync or compose-a-sync block for the duration of
+'msecs' milliseconds.  The event loop will not be blocked by the sleep
+\- instead any other events in the event loop (including any other
+a-sync or compose-a-sync blocks) will be serviced.  It is intended to
+be called within a waitable procedure invoked by a-sync (which
+supplies the 'await' and 'resume' arguments).  The 'loop' argument is
+optional: this procedure operates on the event loop passed in as an
+argument, or if none is passed (or #f is passed), on the default event
+loop.
+
+Calling this procedure is equivalent to calling await-timeout! with a
+'proc' argument comprising a lambda expression that does nothing.
+
+This procedure must (like the a-sync procedure) be called in the same
+thread as that in which the event loop runs.
+
+This procedure should not throw any exceptions unless memory is
+exhausted.
+
+This procedure is first available in version 0.7 of this library.
+
+Here is an example of the use of await-sleep!:
+
+```scheme
+(set-default-event-loop!) ;; if none has yet been set
+(a-sync (lambda (await resume)
+	  (display "Entering sleep\n")
+	  (await-sleep! await resume 500)
+	  (display "Timeout expired\n")))
 (event-loop-run!)
 ```
 

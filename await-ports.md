@@ -127,9 +127,14 @@ or an exceptional condition ('excpt) is reached.  In the event of that
 happening, this procedure will end and return an end-of-file object or
 #f respectively.  The 'loop' argument is optional: this procedure
 operates on the event loop passed in as an argument, or if none is
-passed (or #f is passed), on the default event loop.  See the
-documentation on the await-read-suspendable! procedure for further
-particulars about this procedure.
+passed (or #f is passed), on the default event loop.
+
+When 'proc' executes, this procedure will have released 'await' and
+'resume', so they may be used by 'proc' to initiate other asynchronous
+operations sequentially.
+
+See the documentation on the await-read-suspendable! procedure for
+further particulars about this procedure.
 
 Here is an example of the use of await-geteveryline! (because the
 keyboard has no end-of-file, use Ctrl-C to exit this code snippet):
@@ -168,9 +173,14 @@ object or #f respectively, or until the escape continuation is
 invoked, in which case the value passed to the escape continuation
 will be returned.  The 'loop' argument is optional: this procedure
 operates on the event loop passed in as an argument, or if none is
-passed (or #f is passed), on the default event loop.  See the
-documentation on the await-read-suspendable! procedure for further
-particulars about this procedure.
+passed (or #f is passed), on the default event loop.
+
+When 'proc' executes, this procedure will have released 'await' and
+'resume', so they may be used by 'proc' to initiate other asynchronous
+operations sequentially.
+
+See the documentation on the await-read-suspendable! procedure for
+further particulars about this procedure.
 
 Here is an example of the use of await-getsomelines!:
 ```scheme
@@ -251,6 +261,10 @@ The 'loop' argument is optional: this procedure operates on the event
 loop passed in as an argument, or if none is passed (or #f is passed),
 on the default event loop.
 
+When 'proc' executes, this procedure will have released 'await' and
+'resume', so they may be used by 'proc' to initiate other asynchronous
+operations sequentially.
+
 See the documentation on the await-read-suspendable! procedure for
 further particulars about this procedure.
 
@@ -288,6 +302,10 @@ after 'proc' has returned, it should store it by copying it.
 The 'loop' argument is optional: this procedure operates on the event
 loop passed in as an argument, or if none is passed (or #f is passed),
 on the default event loop.
+
+When 'proc' executes, this procedure will have released 'await' and
+'resume', so they may be used by 'proc' to initiate other asynchronous
+operations sequentially.
 
 See the documentation on the await-read-suspendable! procedure for
 further particulars about this procedure.
@@ -403,3 +421,56 @@ This procedure is first available in version 0.5 of this library.
 
 An example of the use of this procedure can be found in the
 example-socket.scm file in the docs directory.
+
+***
+`(await-accept! await resume [loop] sock)`
+
+This procedure is provided mainly to retain compatibility with the
+guile-a-sync library for guile-2.0, because it is trivial to implement
+with await-read-suspendable! (and is implemented by
+await-read-suspendable!).
+
+This procedure will start a watch on listening socket 'sock' for a
+connection.  'sock' must be a non-blocking socket port.  This
+procedure wraps the guile 'accept' procedure and therefore returns a
+pair, comprising as car a connection socket, and as cdr a socket
+address object containing particulars of the address of the remote
+connection.  The 'loop' argument is optional: this procedure operates
+on the event loop passed in as an argument, or if none is passed (or
+#f is passed), on the default event loop.  This procedure is intended
+to be called within a waitable procedure invoked by a-sync (which
+supplies the 'await' and 'resume' arguments).
+
+See the documentation on the await-write-suspendable! procedure for
+further particulars about this procedure.
+
+This procedure is first available in version 0.7 of this library.
+
+***
+`(await-connect! await resume [loop] sock . args)`
+
+This procedure is provided mainly to retain compatibility with the
+guile-a-sync library for guile-2.0, because it is trivial to implement
+with await-write-suspendable! (and is implemented by
+await-write-suspendable!).
+
+This procedure will connect socket 'sock' to a remote host.
+Particulars of the remote host are given by 'args' which are the
+arguments (other than 'sock') taken by guile's 'connect' procedure,
+which this procedure wraps.  'sock' must be a non-blocking socket
+port.  The 'loop' argument is optional: this procedure operates on the
+event loop passed in as an argument, or if none is passed (or #f is
+passed), on the default event loop.  This procedure is intended to be
+called within a waitable procedure invoked by a-sync (which supplies
+the 'await' and 'resume' arguments).
+
+There are cases where it will not be helpful to use this procedure.
+Where a connection request is immediately followed by a write to the
+remote server (say, a get request), the call to 'connect' and to
+'put-string' can be combined in a single procedure passed to
+await-write-suspendable!.
+
+See the documentation on the await-write-suspendable! procedure for
+further particulars about this procedure.
+
+This procedure is first available in version 0.7 of this library.
