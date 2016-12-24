@@ -41,7 +41,7 @@ comprising part characters are available at any one time.  It is
 intended to be called within a waitable procedure invoked by a-sync
 (which supplies the 'await' and 'resume' arguments).  If an
 exceptional condition ('excpt) is encountered by the implementation,
-#f will be returned by this procedure and the read operations to be
+\#f will be returned by this procedure and the read operations to be
 performed by 'proc' will be abandonned; there is however no guarantee
 that any exceptional condition that does arise will be encountered by
 the implementation - the user procedure 'proc' may get there first and
@@ -125,7 +125,7 @@ apply 'proc' to every complete line of text received (without the
 terminating '\n' character).  The watch will not end until end-of-file
 or an exceptional condition ('excpt) is reached.  In the event of that
 happening, this procedure will end and return an end-of-file object or
-#f respectively.  The 'loop' argument is optional: this procedure
+\#f respectively.  The 'loop' argument is optional: this procedure
 operates on the event loop passed in as an argument, or if none is
 passed (or #f is passed), on the default event loop.
 
@@ -291,7 +291,7 @@ same as 'size' unless end-of-file has been encountered after receiving
 only a partial block of data.  The watch will not end until
 end-of-file or an exceptional condition ('excpt) is reached, which
 would cause this procedure to end and return an end-of-file object or
-#f respectively, or until the escape continuation is invoked, in which
+\#f respectively, or until the escape continuation is invoked, in which
 case the value passed to the escape continuation will be returned.
 
 For efficiency reasons, this procedure passes its internal bytevector
@@ -327,7 +327,7 @@ comprising part characters can be written at any one time.  It is
 intended to be called within a waitable procedure invoked by a-sync
 (which supplies the 'await' and 'resume' arguments).  If an
 exceptional condition ('excpt) is encountered by the implementation,
-#f will be returned by this procedure and the write operations to be
+\#f will be returned by this procedure and the write operations to be
 performed by 'proc' will be abandonned; there is however no guarantee
 that any exceptional condition that does arise will be encountered by
 the implementation - the user procedure 'proc' may get there first and
@@ -403,7 +403,7 @@ write the string 'text' to 'port'.  The 'loop' argument is optional:
 this procedure operates on the event loop passed in as an argument, or
 if none is passed (or #f is passed), on the default event loop.  If an
 exceptional condition ('excpt) is encountered by the implementation,
-#f will be returned by this procedure and the write operation will be
+\#f will be returned by this procedure and the write operation will be
 abandonned, otherwise #t will be returned.  However exceptional
 conditions on write ports cannot normally occur.
 
@@ -437,7 +437,7 @@ pair, comprising as car a connection socket, and as cdr a socket
 address object containing particulars of the address of the remote
 connection.  The 'loop' argument is optional: this procedure operates
 on the event loop passed in as an argument, or if none is passed (or
-#f is passed), on the default event loop.  This procedure is intended
+\#f is passed), on the default event loop.  This procedure is intended
 to be called within a waitable procedure invoked by a-sync (which
 supplies the 'await' and 'resume' arguments).
 
