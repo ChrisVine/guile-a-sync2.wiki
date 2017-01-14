@@ -18,6 +18,9 @@ particular, event-post! allows worker threads to post an event to an
 event loop, say with the result of a computation, so that the event
 callback will execute in the event loop thread.
 
+[[(a-sync meeting)|meeting]] provides synchronization facilities for
+event loops constructed under this module.
+
 The file watches provided by this module use guile's wrapper for the
 select() system call.  This has two consequences.  First, in linux
 select() applied to sockets can give rise to spurious wake-ups, which
@@ -49,6 +52,11 @@ or descriptor, the file watch callback may be called once in
 consequence, so in such a case either the callback should be ready to
 handle a possibly closed port or descriptor or the worker thread
 should post the closing as an event using event-post!.
+
+Including this module will automatically enable suspendable ports.
+The uninstall-suspendable-ports! procedure should not subsequently be
+applied, or the procedures in this module (and in the (a-sync
+await-ports) module) will not work correctly.
 
 This module provides the following procedures:
 
