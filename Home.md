@@ -11,6 +11,7 @@ The guile-a-sync2 library is provided in seven modules:
 * [[(a-sync coroutines)|coroutines]] - provides coroutines for await semantics on asynchronous events
 * [[(a-sync event-loop)|event loop]] - provides an event loop for asynchronous events
 * [[(a-sync await-ports)|await ports]] - provides procedures for suspendable ports
+* [[(a-sync thread-pool)|thread pool]] - provides a thread pool with asychonous procedures
 * [[(a-sync monotonic-time)|monotonic time]] - enables monotonic time to be used for timeouts
 * [[(a-sync gnome-glib)|gnome glib]] - provides some convenience await procedures for the glib main loop
 * [[(a-sync compose)|compose]] - provides the compose-a-sync macro interface for a-sync coroutines
