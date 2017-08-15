@@ -338,9 +338,14 @@ operations to be performed by 'proc' will be abandonned; there is
 however no guarantee that any exceptional condition that does arise
 will be encountered by the implementation - the user procedure 'proc'
 may get there first and deal with it, or it may not.  However
-exceptional conditions on write ports cannot normally occur.  In the
-absence of an exceptional condition, the value returned by 'proc' will
-be returned.
+exceptional conditions on write ports cannot normally occur.
+
+In the absence of an exceptional condition, the value returned by
+'proc' will be returned.  (Note however that there appears to be a
+possible optimizer bug in guile-2.2 such that if the last expression
+in 'proc' is a flush with force-output or flush-output-port, the flush
+can be optimized incorrectly, provoking a hang, unless followed by
+another expression such as #f or #t.)
 
 The 'loop' argument is optional: this procedure operates on the event
 loop passed in as an argument, or if none is passed (or #f is passed),
