@@ -1,10 +1,10 @@
 # guile-a-sync2
 
 This is the guile-a-sync2 library.  It provides both an asynchronous
-event loop for guile-2.2, and coroutines to enable an event loop
+event loop for guile-2.2/3.0, and coroutines to enable an event loop
 (including other event loops such as the glib event loop) to be used
 with 'await' semantics to deal with inversion of control - otherwise
-known as "callback hell".  It also makes provision for guile-2.2's
+known as "callback hell".  It also makes provision for guile-2.2/3.0's
 suspendable ports.
 
 The guile-a-sync2 library is provided in seven modules:
